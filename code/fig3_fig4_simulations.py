@@ -2,15 +2,16 @@
   Fig. 3 (two-column width, four panels):
      (a) Method 1 on one realization: P_inf^mul(C), the values of C at which it was calculated, and the
          largest jump Delta                (dense_s0.200_N20_k6.npz, from dense_realization.py)
-     (b) NOI against C for N = 10^5 (../method2_N1e5/noi_N100000.csv) and N = 2^20 (noi_ring_s*_N20.npz)
+     (b) NOI against C for N = 10^5 (../method2_N1e5/noi_N100000.csv) and N = 2^20 (noi_ring_s*_N20.npz);
+         triangles: the thresholds of Method 1
      (c) single realizations for sigma = 0.2 and 0.5, each for N = 2^10 and 2^20, against C; the realization
          with the median largest jump                (dense_s*_N*_k*.npz, from dense_realization.py)
      (d) largest jump against N         (jump_s*_q1.00_N*.npy, from experiment2.py; open circles: noi_ring_*)
   Fig. 4 (one column): thresholds against sigma, with a gray band at 0.35 < sigma < 0.4, where the
      simulations place the change of the order of the transition.
-Usage: python fig3_fig4_simulations.py           -> ../figures/fig_sim_v11_row.pdf (Fig. 3, one row, as in
+Usage: python fig3_fig4_simulations.py           -> ../figures/fig_sim_v12_row.pdf (Fig. 3, one row, as in
                                                    the paper) and fig_thresholds_v11.pdf (Fig. 4)
-       python fig3_fig4_simulations.py tworows   -> fig_sim_v11.pdf (the panels of Fig. 3 in two rows) and Fig. 4"""
+       python fig3_fig4_simulations.py tworows   -> fig_sim_v12.pdf (the panels of Fig. 3 in two rows) and Fig. 4"""
 import paths                                    # the result files are read and written in ../data
 import glob, re, sys
 import numpy as np
@@ -111,18 +112,21 @@ panel(a, "(a)")
 # ---------------------------------------------------------------- (b) NOI, two sizes
 a = fig.add_subplot(SLOT[1])
 dd = pd.read_csv(f"{N1E5}/noi_N100000.csv")
-for s, col in [(0.3, RED), (0.5, BLUE), (0.8, GREEN)]:
+for s, col in [(0.2, RED), (0.5, BLUE), (0.8, GREEN)]:
     g = dd[np.isclose(dd.Sigma, s)]
     a.plot(g.C, g.Avg_Cascade_Steps, "--", lw=0.8, color=col)
     z = np.load(f"noi_ring_s{s:.3f}_N20.npz")
     C = np.concatenate([z["C1"], z["C2"]]); I = np.concatenate([z["I1"].mean(0), z["I2"].mean(0)])
     C, i = np.unique(np.round(C, 6), return_index=True)
     a.plot(C, I[i], "-", lw=0.9, color=col, label=rf"$\sigma={s}$")
-a.set_xlim(0.15, 0.92); a.set_ylim(0, 58)
+    a.plot([mux[s]], [I.max() + 2.2], "v", ms=3.2, color="k", mec="none", zorder=5)   # threshold of Method 1 (Table I)
+    print(f"panel (b): sigma={s} Method 1 {mux[s]:.4f}, NOI maximum {C[I[i].argmax()]:.3f}")
+a.plot([], [], "v", ms=3.2, color="k", mec="none", label="Method 1")
+a.set_xlim(0.15, 0.92); a.set_ylim(0, 50)
 label(a, x="$C$", y="NOI")
 a.legend(loc="upper right", handletextpad=0.3, handlelength=1.1 if ROW else 1.4, borderaxespad=0.3)
 if ROW:
-    a.text(0.97, 0.52, "dashed: $N=10^5$\n" + r"solid: $N\approx10^6$", transform=a.transAxes, fontsize=FS,
+    a.text(0.97, 0.47, "dashed: $N=10^5$\n" + r"solid: $N\approx10^6$", transform=a.transAxes, fontsize=FS,
            ha="right", va="top", linespacing=1.3)
     a.set_xticks([0.2, 0.4, 0.6, 0.8])
 else:
@@ -208,7 +212,7 @@ else:
              handlelength=1.4)
     a.text(0.03, 0.92, "dashed: random dependency links", transform=a.transAxes, fontsize=8)
 panel(a, "(d)")
-name = "fig_sim_v11_row.pdf" if ROW else "fig_sim_v11.pdf"
+name = "fig_sim_v12_row.pdf" if ROW else "fig_sim_v12.pdf"
 fig.savefig(f"{OUT}/{name}")
 print("saved", name)
 plt.rcdefaults(); paper_style.use()                   # Fig. 4 is a one-column figure
